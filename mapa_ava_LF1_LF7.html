@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVA • Análisis y Verificación de Algoritmos (LF 1–7)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --radius: 1rem;
+      --glass: rgba(30, 41, 59, 0.7);
+      --glass-border: rgba(148, 163, 184, 0.12);
+      --glow-blue: rgba(59, 130, 246, 0.35);
+      --glow-emerald: rgba(16, 185, 129, 0.35);
+      --glow-amber: rgba(245, 158, 11, 0.35);
+      --glow-rose: rgba(244, 63, 94, 0.35);
+      --glow-indigo: rgba(99, 102, 241, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.12) 0%, transparent 35%),
+        radial-gradient(circle at 80% 10%, rgba(245, 158, 11, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        #0f172a;
+      color: #f8fafc;
+      min-h-screen: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* --- Scrollbar --- */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* --- Utilidades de diseño --- */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(12px) saturate(1.2);
+      border: 1px solid var(--glass-border);
+    }
+    .glass-hover:hover {
+      border-color: rgba(148, 163, 184, 0.35);
+      transform: translateY(-2px);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-gradient {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.85), rgba(30, 41, 59, 0.85));
+    }
+    .text-shadow {
+      text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
+
+    /* --- Animaciones --- */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 12px var(--glow-blue); }
+      50% { box-shadow: 0 0 24px var(--glow-blue), 0 0 40px rgba(59,130,246,0.15); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-4px); }
+      40%, 80% { transform: translateX(4px); }
+    }
+    @keyframes bounce-in {
+      0% { transform: scale(0.9); opacity: 0; }
+      60% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-float { animation: float 6s ease-in-out infinite; }
+    .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+    .animate-slide-up { animation: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-fade-in { animation: fadeIn 0.35s ease-out forwards; }
+    .animate-bounce-in { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+
+    .transition-all { transition: all 0.2s ease; }
+
+    /* --- Header / Nav --- */
+    .nav-btn {
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { transform: translateY(-1px); }
+    .nav-btn.active {
+      background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+      box-shadow: 0 0 20px var(--glow-blue);
+    }
+
+    /* --- Progreso --- */
+    #progress-bar {
+      transition: width 0.5s ease;
+    }
+
+    /* --- Mapa conceptual --- */
+    .axis-card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .axis-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--axis-color, #64748b), transparent);
+      opacity: 0; transition: opacity 0.3s ease;
+    }
+    .axis-card:hover::before { opacity: 1; }
+    .axis-card:hover { border-color: var(--axis-hover, #94a3b8) !important; transform: translateY(-3px); }
+    .node-item {
+      transition: all 0.2s ease;
+      cursor: default;
+    }
+    .node-item:hover { border-color: var(--axis-color, #64748b) !important; background: rgba(15, 23, 42, 0.7); }
+
+    /* --- Simulador burbuja --- */
+    .bubble-bar {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .bubble-bar.swapping { background: linear-gradient(180deg, #f59e0b, #d97706) !important; }
+    .bubble-bar.sorted { background: linear-gradient(180deg, #10b981, #059669) !important; }
+
+    /* --- Matriz DP --- */
+    .dp-cell {
+      transition: all 0.15s ease;
+    }
+    .dp-cell.active-cell { transform: scale(1.08); z-index: 10; }
+
+    /* --- Modal --- */
+    .modal-panel {
+      animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* --- Toast --- */
+    #toast-container {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.5rem;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      min-width: 300px;
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+      animation: bounce-in 0.4s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-left: 4px solid;
+    }
+    .toast.success { background: #064e3b; border-left-color: #10b981; }
+    .toast.error { background: #450a0a; border-left-color: #ef4444; }
+    .toast.info { background: #1e3a8a; border-left-color: #3b82f6; }
+
+    /* --- Toggle custom --- */
+    .toggle-switch {
+      position: relative; display: inline-block; width: 44px; height: 24px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background: #334155;
+      transition: .2s; border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: white; transition: .2s; border-radius: 50%;
+    }
+    input:checked + .slider { background: #3b82f6; }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* --- Range custom --- */
+    input[type=range] {
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    /* --- Badge estados --- */
+    .badge-ok { color: #34d399; }
+    .badge-warn { color: #fbbf24; }
+    .badge-error { color: #f87171; }
+
+    /* --- Responsive helpers --- */
+    @media (max-width: 640px) {
+      body { padding: 1rem; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-500/30">
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+
+  <!-- HEADER -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/25 animate-pulse-glow">
+            AVA
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white text-shadow">Análisis y Verificación de Algoritmos</h1>
+            <p class="text-xs text-slate-400">Artefacto interactivo integral: LF 1–7 • Verificación Formal, Algoritmos y Complejidad</p>
+          </div>
+        </div>
+
+        <!-- Progreso general -->
+        <div class="hidden sm:flex flex-col items-end gap-1">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-300">
+            <span>Progreso del artefacto</span>
+            <span class="text-blue-400 font-mono">7 / 7 LF</span>
+          </div>
+          <div class="w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-blue-500" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegación -->
+    <nav class="max-w-7xl mx-auto px-4 py-3">
+      <div class="bg-slate-950 p-1 rounded-2xl border border-slate-800/80 flex flex-wrap gap-1">
+        <button onclick="switchTab('map')" id="tab-map" class="nav-btn px-4 py-2 rounded-xl font-semibold bg-blue-600 text-white active shadow-lg shadow-blue-500/30">🗺️ Mapa Conceptual (LF1–7)</button>
+        <button onclick="switchTab('lab56')" id="tab-lab56" class="nav-btn px-4 py-2 rounded-xl font-medium text-slate-300 hover:bg-slate-800 hover:text-white">⚡ Lab LF5–6: Dividir y DP</button>
+        <button onclick="switchTab('lab7')" id="tab-lab7" class="nav-btn px-4 py-2 rounded-xl font-medium text-slate-300 hover:bg-slate-800 hover:text-white">🧩 Lab LF7: P, NP y 3-SAT</button>
+        <button onclick="switchTab('lab14')" id="tab-lab14" class="nav-btn px-4 py-2 rounded-xl font-medium text-slate-300 hover:bg-slate-800 hover:text-white">📐 Lab LF1–4: Hoare & Burbuja</button>
+        <button onclick="switchTab('verif')" id="tab-verif" class="nav-btn px-4 py-2 rounded-xl font-medium text-slate-300 hover:bg-slate-800 hover:text-white">🔬 Lab LF1–3: Hoare, wp & Invarianza</button>
+        <button onclick="switchTab('traz')" id="tab-traz" class="nav-btn px-4 py-2 rounded-xl font-medium text-slate-300 hover:bg-slate-800 hover:text-white">📋 Trazabilidad LF1–7</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 space-y-8">
+
+    <!-- =================== PESTAÑA 1: MAPA CONCEPTUAL =================== -->
+    <section id="view-map" class="space-y-6">
+      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 md:p-7 glass card-gradient shadow-xl">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-blue-300 mb-1 block">Panel de Control</span>
+            <h2 class="text-2xl font-extrabold text-white mb-1">ANÁLISIS Y VERIFICACIÓN FORMAL DE ALGORITMOS</h2>
+            <p class="text-sm text-slate-400">Selecciona una Lectura Fundamental para desplegar sus conceptos, teoremas y casos reales de producción.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="toggleAllNodes(true)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600/20 text-blue-300 border border-blue-500/40 hover:bg-blue-600/30 transition-all">Expandir todo</button>
+            <button onclick="toggleAllNodes(false)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:bg-amber-600/30 transition-all">Contraer todo</button>
+          </div>
+        </div>
+
+        <div id="axes-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <!-- JS genera las 7 ejes -->
+        </div>
+
+        <!-- Enlaces cruzados -->
+        <div class="mt-8 bg-slate-900/40 border border-slate-800 rounded-2xl p-6 shadow-inner">
+          <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Enlaces Cruzados Transversales (LF1 ↔ LF7)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="glass p-3 rounded-xl hover:border-blue-500/40 transition-all group">
+              <span class="font-bold text-blue-400 text-xs block mb-1">LF1–LF3 ⟷ LF5</span>
+              <p class="text-[11px] text-slate-400 leading-relaxed">La subrutina <code class="text-amber-400 text-[10px]">mezcla()</code> de LF5 exige invariantes de ciclo y cota <code class="text-emerald-400 text-[10px]">t = (m+n)-(i+j)</code> de LF3.</p>
+            </div>
+            <div class="glass p-3 rounded-xl hover:border-orange-500/40 transition-all group">
+              <span class="font-bold text-orange-400 text-xs block mb-1">LF4 ⟷ LF5</span>
+              <p class="text-[11px] text-slate-400 leading-relaxed">Burbuja <code class="text-amber-400 text-[10px]">O(n²)</code> con &gt;10⁶ datos obliga a migrar a Dividir y Conquistar (Merge Sort, Quicksort, Timsort).</p>
+            </div>
+            <div class="glass p-3 rounded-xl hover:border-amber-500/40 transition-all group">
+              <span class="font-bold text-amber-400 text-xs block mb-1">LF5 ⟷ LF6</span>
+              <p class="text-[11px] text-slate-400 leading-relaxed">Dividir y Conquistar falla con subproblemas solapados (Fibonacci, Edición). Exige DP bottom-up para evitar el exponencial.</p>
+            </div>
+            <div class="glass p-3 rounded-xl hover:border-rose-500/40 transition-all group">
+              <span class="font-bold text-rose-400 text-xs block mb-1">LF6 ⟷ LF7</span>
+              <p class="text-[11px] text-slate-400 leading-relaxed">DP lleva recurrencias exponenciales a clase <code class="text-emerald-400 text-[10px]">P</code>. Los NP-Completos resisten cualquier algoritmo polinómico conocido.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PESTAÑA 2: LAB LF5–6 =================== -->
+    <section id="view-lab56" class="hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- LF5: Teorema Maestro -->
+        <div class="glass card-gradient rounded-2xl p-6 shadow-xl flex flex-col h-full">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40">LF 5 • Dividir y Conquistar</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="presetMaster(2,2,1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-blue-300 font-semibold transition-all border border-slate-700">Merge Sort</button>
+              <button onclick="presetMaster(7,2,2)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-purple-300 font-semibold transition-all border border-slate-700">Strassen</button>
+              <button onclick="presetMaster(1,2,1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 font-semibold transition-all border border-slate-700">Selección Hoare</button>
+            </div>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-3">Analizador del Teorema Maestro</h3>
+          <p class="text-xs text-slate-400 mb-5">Recurrencia: <code class="text-blue-300 font-mono">T(n) = a·T(n/b) + Θ(n^c)</code> con <code class="text-slate-300 font-mono text-[10px]">a ≥ 1, b > 1</code></p>
+
+          <div class="grid grid-cols-3 gap-3 mb-6">
+            <div class="glass p-3 rounded-xl">
+              <label class="text-[10px] text-slate-400 block mb-1 uppercase font-bold">Subproblemas (a)</label>
+              <input id="mm-a" type="number" min="1" max="16" value="2" oninput="calcMaster()" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div class="glass p-3 rounded-xl">
+              <label class="text-[10px] text-slate-400 block mb-1 uppercase font-bold">Factor división (b)</label>
+              <input id="mm-b" type="number" min="2" max="10" value="2" oninput="calcMaster()" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div class="glass p-3 rounded-xl">
+              <label class="text-[10px] text-slate-400 block mb-1 uppercase font-bold">Costo mezcla (c)</label>
+              <input id="mm-c" type="number" min="0" max="5" step="0.5" value="1" oninput="calcMaster()" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+          </div>
+
+          <div id="mm-result" class="glass p-4 rounded-xl mb-6 border-l-4 border-blue-500">
+            <!-- Calculado por JS -->
+          </div>
+
+          <!-- Simulador Merge Sort -->
+          <div class="mt-auto pt-6 border-t border-slate-800/50">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-slate-300">Simulación Visual: Ordenamiento por Mezcla</span>
+              <button onclick="stepMergeDemo()" class="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shadow-lg shadow-orange-500/30 transition-all active:scale-95">Siguiente Fase ▶</button>
+            </div>
+            <div id="merge-demo-box" class="text-xs font-mono text-slate-300 space-y-2 pt-3 max-h-[200px] overflow-y-auto pr-2"></div>
+          </div>
+        </div>
+
+        <!-- LF6: Programación Dinámica -->
+        <div class="glass card-gradient rounded-2xl p-6 shadow-xl flex flex-col h-full">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">LF 6 • Programación Dinámica</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-4">Recursión Exponencial vs Tabla Bottom-Up</h3>
+
+          <!-- Comparador Fibonacci -->
+          <div class="glass p-4 rounded-xl mb-6 border border-slate-800/50">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <label class="text-slate-300 font-semibold text-sm">Calcular Fibonacci F(<span id="fib-n-lbl" class="text-amber-400 font-mono">8</span>):</label>
+              <input id="fib-slider" type="range" min="3" max="20" value="8" oninput="updateFibComparison()" class="w-40 accent-amber-500 cursor-pointer">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-red-950/20 border border-red-800/40">
+                <span class="text-red-400 font-bold block text-xs uppercase mb-1">Recursivo Top-Down (sin memoria)</span>
+                <span id="fib-rec-calls" class="font-mono text-lg text-white font-bold">67 llamadas</span>
+                <span class="block text-[10px] text-red-400/70 mt-1">Complejidad: Ω(√2ⁿ) – O(2ⁿ)</span>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-800/40">
+                <span class="text-emerald-400 font-bold block text-xs uppercase mb-1">DP Bottom-Up F[0..n]</span>
+                <span id="fib-dp-calls" class="font-mono text-lg text-white font-bold">9 pasos</span>
+                <span class="block text-[10px] text-emerald-400/70 mt-1">Complejidad: Θ(n) • F(n) = <span id="fib-val" class="text-amber-300">21</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distancia de Edición -->
+          <div class="mt-auto pt-6 border-t border-slate-800/50">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <span class="font-bold text-slate-200 text-sm">Matriz de Distancia de Edición Θ(m·n)</span>
+              <div class="flex gap-2">
+                <input id="ed-s" type="text" value="ALGOR" maxlength="8" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-sm uppercase focus:ring-2 focus:ring-amber-500 outline-none">
+                <span class="text-slate-500 self-center text-[10px]">→</span>
+                <input id="ed-t" type="text" value="ALGO" maxlength="8" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-sm uppercase focus:ring-2 focus:ring-amber-500 outline-none">
+                <button onclick="initEditDistance()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 transition-all">Reiniciar</button>
+                <button onclick="stepEditDistance()" class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg shadow-amber-500/30 transition-all active:scale-95">Llenar Celda ▶</button>
+              </div>
+            </div>
+            <div id="ed-matrix" class="overflow-x-auto mb-3"></div>
+            <div id="ed-explain" class="text-[11px] font-mono text-blue-300 bg-slate-950 p-3 rounded-lg border border-slate-800">
+              Casos base inicializados: D[i][0] = i y D[0][j] = j. Pulsa "Llenar Celda" para avanzar bottom-up.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== PESTAÑA 3: LAB LF7 =================== -->
+    <section id="view-lab7" class="hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Diagrama P vs NP -->
+        <div class="lg:col-span-5 glass card-gradient rounded-2xl p-6 shadow-xl flex flex-col h-full">
+          <div class="border-b border-slate-800 pb-3 mb-4">
+            <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">LF 7 • Intratabilidad</span>
+            <h3 class="text-base font-bold text-white mt-1">Universo P, NP y NP-Completo</h3>
+          </div>
+
+          <div class="flex gap-2 mb-4">
+            <button onclick="togglePNPScenario('neq')" id="btn-pnp-neq" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold shadow-lg shadow-rose-600/25 transition-all">Escenario Conjeturado (P ≠ NP)</button>
+            <button onclick="togglePNPScenario('eq')" id="btn-pnp-eq" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-medium hover:bg-slate-700 transition-all">Si P = NP</button>
+          </div>
+
+          <div id="pnp-diagram" class="glass rounded-xl p-5 text-xs space-y-4 flex-1">
+            <!-- Renderizado dinámico -->
+          </div>
+
+          <div class="mt-auto pt-4 border-t border-slate-800/50">
+            <span class="font-bold text-amber-300 text-xs block mb-2 uppercase">Estrategia de Reducción de Karp</span>
+            <p class="text-[11px] text-slate-400 leading-relaxed">Para demostrar que un problema <code class="text-white font-mono text-[10px]">B</code> es NP-Completo: 1) Probar que <code class="text-white font-mono text-[10px]">B ∈ NP</code> (verificador polinómico de un certificado), y 2) Reducir un NP-Completo conocido <code class="text-white font-mono text-[10px]">A</code> hacia <code class="text-white font-mono text-[10px]">B</code> en tiempo polinómico (<code class="text-rose-400 font-mono text-[10px]">A ≤ₚ B</code>).</p>
+          </div>
+        </div>
+
+        <!-- Verificador 3-SAT -->
+        <div class="lg:col-span-7 glass card-gradient rounded-2xl p-6 shadow-xl flex flex-col h-full">
+          <div class="border-b border-slate-800 pb-3 mb-4">
+            <h3 class="text-base font-bold text-white">Simulador de Certificado y Verificador Polinómico</h3>
+            <p class="text-xs text-slate-400 mt-1">Encuentra una asignación para que las 3 cláusulas sean Verdaderas. Verificación en tiempo <code class="text-blue-300 font-mono">O(m)</code>.</p>
+          </div>
+
+          <div class="bg-slate-950/50 border border-slate-800 rounded-xl p-4 mb-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-bold text-blue-300 text-sm">Instancia 3-SAT (LF 7):</span>
+              <span class="font-mono text-slate-200 bg-slate-900 px-2.5 py-1 rounded border border-slate-800 text-xs">(x₁ ∨ ¬x₂ ∨ ¬x₃) ∧ (¬x₄ ∨ ¬x₁ ∨ x₃) ∧ (¬x₃ ∨ x₂ ∨ x₄)</span>
+            </div>
+            <p class="text-slate-400 text-[11px] mb-3">Asigna el <strong class="text-white">Certificado</strong> $(x_1, x_2, x_3, x_4)$:</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="toggleVar(0)" id="sat-x0" class="py-2.5 rounded-lg font-mono font-bold bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 transition-all">x₁ = V</button>
+              <button onclick="toggleVar(1)" id="sat-x1" class="py-2.5 rounded-lg font-mono font-bold bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 transition-all">x₂ = V</button>
+              <button onclick="toggleVar(2)" id="sat-x2" class="py-2.5 rounded-lg font-mono font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all">x₃ = F</button>
+              <button onclick="toggleVar(3)" id="sat-x3" class="py-2.5 rounded-lg font-mono font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all">x₄ = F</button>
+            </div>
+          </div>
+
+          <div id="sat-clauses" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4"></div>
+          <div id="sat-verdict" class="p-3 rounded-xl font-bold text-center text-sm animate-fade-in"></div>
+
+          <!-- Comparativo P vs NP-Completo -->
+          <div class="mt-auto pt-6 border-t border-slate-800/50">
+            <span class="font-bold text-slate-200 text-xs block mb-3 uppercase">Comparación Crítica (LF 7)</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-800/40">
+                <strong class="text-emerald-400 block text-sm mb-2">Clase P (Tratables)</strong>
+                <ul class="text-[11px] text-slate-300 list-disc list-inside space-y-1">
+                  <li>Camino Euleriano</li>
+                  <li>2-SAT</li>
+                  <li>Primalidad y subcadena</li>
+                </ul>
+              </div>
+              <div class="p-3 rounded-xl bg-rose-950/20 border border-rose-800/40">
+                <strong class="text-rose-400 block text-sm mb-2">Clase NP-Completo</strong>
+                <ul class="text-[11px] text-slate-300 list-disc list-inside space-y-1">
+                  <li>Camino Hamiltoniano</li>
+                  <li>3-SAT (Cook, 1971)</li>
+                  <li>Clique de tamaño k</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== PESTAÑA 4: LAB LF1–4 =================== -->
+    <section id="view-lab14" class="hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- Simulador Burbuja mejorado -->
+        <div class="glass card-gradient rounded-2xl p-6 shadow-xl flex flex-col h-full">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-blue-500/20 text-blue-300 border border-blue-500/40">LF 3–LF 4 • Invarianza & Burbuja</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="resetBubble('random')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white font-semibold border border-slate-600 transition-all">Aleatorio</button>
+              <button onclick="resetBubble('reversed')" class="px-3 py-1.5 rounded-lg bg-red-950/20 text-red-300 border border-red-800/40 hover:bg-red-950/40 text-xs text-white font-semibold transition-all">Peor O(n²)</button>
+              <button onclick="resetBubble('sorted')" class="px-3 py-1.5 rounded-lg bg-emerald-950/20 text-emerald-300 border border-emerald-800/40 hover:bg-emerald-950/40 text-xs text-white font-semibold transition-all">Mejor O(n)</button>
+            </div>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Simulador de Cota t y Bandera esta_ordenado</h3>
+          <p class="text-xs text-slate-400 mb-5">Cota <code class="text-emerald-400 font-mono text-[10px]">t = ultimo_no_ordenado</code>. Bandera <code class="text-amber-400 font-mono text-[10px]">esta_ordenado</code> corta en 1 pasada si ya está ordenado.</p>
+
+          <div id="bubble-bars" class="flex items-end justify-center gap-2 h-48 bg-slate-950 p-6 rounded-2xl border border-slate-800 mb-5"></div>
+
+          <div class="grid grid-cols-3 gap-3 mb-5">
+            <div class="glass p-3 rounded-lg text-center">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Cota t</div>
+              <div id="b-cota" class="text-xl font-mono font-bold text-emerald-400">7</div>
+            </div>
+            <div class="glass p-3 rounded-lg text-center">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">esta_ordenado</div>
+              <div id="b-flag" class="text-xl font-mono font-bold text-amber-400">false</div>
+            </div>
+            <div class="glass p-3 rounded-lg text-center">
+              <div class="text-[10px] text-slate-400 uppercase font-bold">Comparaciones</div>
+              <div id="b-comps" class="text-xl font-mono font-bold text-white">0</div>
+            </div>
+          </div>
+
+          <div class="flex gap-2 mb-6">
+            <button onclick="stepBubble()" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-500/30 transition-all active:scale-95">Ejecutar Paso de Burbuja ▶</button>
+            <button onclick="toggleAutoBubble()" id="btn-auto-bubble" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600 transition-all active:scale-95">Auto</button>
+          </div>
+
+          <div class="mt-auto pt-5 border-t border-slate-800/50 bg-slate-950/50 p-4 rounded-xl">
+            <h4 class="text-xs font-bold text-white uppercase mb-3">Teorema de Invarianza — 5 Obligaciones</h4>
+            <div class="space-y-2 text-[11px] font-mono">
+              <div class="p-2 rounded-lg bg-slate-950 border border-slate-800"><span class="text-blue-400">1.</span> <span class="text-slate-300">Inicialización:</span> <span class="text-white"> {Q} init {P} </span></div>
+              <div class="p-2 rounded-lg bg-slate-950 border border-slate-800"><span class="text-indigo-400">2.</span> <span class="text-slate-300">Mantenimiento (wp):</span> <span class="text-white"> {P ∧ cond} cuerpo {P} </span></div>
+              <div class="p-2 rounded-lg bg-slate-950 border border-slate-800"><span class="text-emerald-400">3.</span> <span class="text-slate-300">Salida:</span> <span class="text-white"> [P ∧ ¬cond ⇒ R] </span></div>
+              <div class="p-2 rounded-lg bg-slate-950 border border-slate-800"><span class="text-amber-400">4.</span> <span class="text-slate-300">Cota decrece:</span> <span class="text-white"> {P ∧ cond ∧ t=T} cuerpo {t < T} </span></div>
+              <div class="p-2 rounded-lg bg-slate-950 border border-slate-800"><span class="text-rose-400">5.</span> <span class="text-slate-300">Cota acotada:</span> <span class="text-white"> [P ∧ cond ⇒ t ≥ Tmin] </span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Demo Estabilidad Burbuja (LF4) -->
+        <div class="lg:col-span-2 glass card-gradient rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">LF 4 • Estabilidad</span>
+            </div>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Claves Iguales Conservan su Orden Relativo</h3>
+          <p class="text-xs text-slate-400 mb-5">Un algoritmo es <strong class="text-white">estable</strong> si dos registros con la misma clave mantienen su orden original (vital en índices secundarios y colas FIFO).</p>
+          <div class="grid grid-cols-2 gap-6 mb-6">
+            <div class="glass p-4 rounded-xl">
+              <div class="font-bold text-slate-200 text-xs mb-3 uppercase">Antes (orden de llegada)</div>
+              <div id="st-antes" class="flex items-end gap-3 h-32"></div>
+              <div class="text-[10px] font-mono text-slate-500 mt-2">A=5(rojo)&nbsp; B=3(azul)&nbsp; C=5(ámbar)&nbsp; D=2(verde)&nbsp; E=3(púrpura)</div>
+            </div>
+            <div class="glass p-4 rounded-xl">
+              <div class="font-bold text-slate-200 text-xs mb-3 uppercase">Después (burbuja estable)</div>
+              <div id="st-despues" class="flex items-end gap-3 h-32"></div>
+              <div id="st-veredicto" class="text-[10px] font-bold mt-3"></div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <button onclick="stPaso()" id="st-paso" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-500/30 transition-all active:scale-95">Siguiente paso ▶</button>
+            <button onclick="stTerminar()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600 transition-all active:scale-95">Ejecutar todo</button>
+            <button onclick="stReset()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600 transition-all active:scale-95">Reiniciar</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== PESTAÑA: VERIFICACIÓN FORMAL LF1–3 =================== -->
+    <section id="view-verif" class="hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- LF1: Tupla y Hoare -->
+        <div class="glass card-gradient rounded-2xl p-5 shadow-xl flex flex-col h-full">
+          <div class="border-b border-slate-800 pb-3 mb-4">
+            <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-blue-500/20 text-blue-300 border border-blue-500/40">LF 1 • Estado y Especificación</span>
+            <h3 class="text-base font-bold text-white mt-1">Tupla ⟨A, B, T⟩ y Hoare {Q} S {R}</h3>
+          </div>
+          <p class="text-xs text-slate-400 mb-4 leading-relaxed">Las <strong class="text-white">letras mayúsculas</strong> son variables semánticas inmutables: congelan la entrada. El estado se registra como tupla <code class="text-amber-400 font-mono text-[10px]">⟨A, B, T⟩</code>.</p>
+
+          <div class="glass p-3 rounded-xl mb-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-300">Entrada fija (inmutable):</span>
+              <div class="flex gap-2">
+                <span class="px-2.5 py-1 rounded bg-slate-950 text-blue-300 border border-blue-600/50">A₀ = <span id="vf-a0">12</span></span>
+                <span class="px-2.5 py-1 rounded bg-slate-950 text-blue-300 border border-blue-600/50">B₀ = <span id="vf-b0">7</span></span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="vf-a0-in" type="number" value="12" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+              <input id="vf-b0-in" type="number" value="7" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <button onclick="vfSetEntrada()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition-all active:scale-95">Aplicar valores de entrada</button>
+          </div>
+
+          <div class="glass p-3 rounded-xl mb-4">
+            <div class="text-xs font-bold text-blue-300 mb-2">Especificación del intercambio (swap):</div>
+            <div class="font-mono text-sm text-slate-200 bg-slate-950 p-3 rounded border border-slate-800/50 leading-relaxed">
+              { A = A₀ ∧ B = B₀ }<br>
+              T := A;&nbsp; A := B;&nbsp; B := T<br>
+              { A = B₀ ∧ B = A₀ }
+            </div>
+            <div class="text-[10px] text-slate-500 font-mono mt-2">Q = precondición · S = programa · R = poscondición relacional vs entrada inmutable</div>
+          </div>
+
+          <div class="flex-1 glass p-3 rounded-xl flex flex-col">
+            <div class="text-xs font-bold text-emerald-300 mb-2">Ejecución paso a paso — estado ⟨a, b, t⟩:</div>
+            <div id="vf-tabla" class="text-xs font-mono space-y-1.5 flex-1 overflow-y-auto pr-2"></div>
+            <div class="mt-3 flex gap-2">
+              <button onclick="vfPaso()" id="vf-paso" class="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-500/30 transition-all active:scale-95">Siguiente asignación ▶</button>
+              <button onclick="vfReset()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600 transition-all active:scale-95">Reiniciar</button>
+            </div>
+            <div id="vf-veredicto" class="mt-2 p-2 rounded-lg text-xs font-bold hidden"></div>
+          </div>
+        </div>
+
+        <!-- LF2: wp -->
+        <div class="glass card-gradient rounded-2xl p-5 shadow-xl flex flex-col h-full">
+          <div class="border-b border-slate-800 pb-3 mb-4">
+            <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">LF 2 • Cálculo wp de Dijkstra</span>
+            <h3 class="text-base font-bold text-white mt-1">Precondición Más Débil</h3>
+          </div>
+          <p class="text-xs text-slate-400 mb-4 leading-relaxed">Verificar <code class="text-slate-200">{Q} S {R}</code> equivale a demostrar la implicación <code class="text-emerald-400 font-mono">Q ⇒ wp(S, R)</code>. El cálculo wp transforma la poscondición hacia atrás sin ejecutar el programa.</p>
+
+          <div class="glass p-3 rounded-xl mb-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-300">Poscondición R:</span>
+              <span class="text-amber-400 font-mono" id="vf-r">x = B₀ ∧ y = A₀</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="vfPreset('asign')" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold border border-slate-600 transition-all">Asignación</button>
+              <button onclick="vfPreset('cond')" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold border border-slate-600 transition-all">Condicional</button>
+              <button onclick="vfPreset('seq')" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold border border-slate-600 transition-all">Secuencia</button>
+            </div>
+            <div id="vf-derivacion" class="font-mono text-xs text-slate-200 bg-slate-950 p-3 rounded border border-slate-800 leading-relaxed"></div>
+            <div class="mt-3 p-3 rounded-lg text-xs font-bold" id="vf-implicacion"></div>
+          </div>
+
+          <div class="mt-auto pt-4 border-t border-slate-800/50 bg-slate-950/50 p-3 rounded-xl">
+            <div class="text-slate-400 font-bold text-[10px] block mb-1 uppercase">Axiomas aplicados</div>
+            <div class="text-slate-300 font-mono text-xs leading-relaxed">
+              wp(x:=E, R) ≡ R(x:=E)&nbsp;•&nbsp;wp(if C then A else B, R) ≡ (C ⇒ wp(A,R)) ∧ (¬C ⇒ wp(B,R))&nbsp;•&nbsp;wp(S1;S2, R) ≡ wp(S1, wp(S2, R))
+            </div>
+          </div>
+        </div>
+
+        <!-- LF3: Milagro -->
+        <div class="glass card-gradient rounded-2xl p-5 shadow-xl flex flex-col h-full">
+          <div class="border-b border-slate-800 pb-3 mb-4">
+            <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">LF 3 • Milagro Excluido</span>
+            <h3 class="text-base font-bold text-white mt-1">{Q} S {false} ⇔ [Q ≡ false]</h3>
+          </div>
+          <p class="text-xs text-slate-400 mb-4 leading-relaxed">Un estado absurdo (postcondición <code class="text-slate-200">false</code>) no puede alcanzarse desde ningún estado inicial posible. Demuestra ausencia de fallos silenciosos en sistemas críticos (HSM / aviónica).</p>
+
+          <div class="glass p-3 rounded-xl mb-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-300">Programa S:</span>
+              <span class="text-blue-400 font-mono">x := x + 1</span>
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-300">Poscondición R:</span>
+              <span class="text-rose-400 font-mono">false</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="vfMilagro('true')" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold border border-slate-600 transition-all">Q = true</button>
+              <button onclick="vfMilagro('false')" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold border border-slate-600 transition-all">Q = false</button>
+            </div>
+            <div class="font-mono text-xs text-slate-200 bg-slate-950 p-3 rounded border border-slate-800" id="vf-milagro-line">wp(x := x + 1, false) ≡ false</div>
+            <div class="p-2 rounded-lg text-xs font-bold" id="vf-milagro-veredicto"></div>
+          </div>
+
+          <div class="mt-auto pt-3 border-t border-slate-800/50">
+            <p class="text-[11px] text-slate-500 font-mono leading-relaxed">Aplicación crítica: módulos HSM y aviónica garantizan ausencia matemática de estados nulos o fallos silenciosos. Una precondición imposible anula la triple y certifica que ningún estado alcanzable viola la postcondición.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== PESTAÑA: TRAZABILIDAD =================== -->
+    <section id="view-traz" class="hidden space-y-6">
+      <div class="glass card-gradient rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Rúbrica de Cumplimiento</span>
+            <h3 class="text-xl font-bold text-white mt-1">Especificación (LF 1 – LF 7) vs. Implementación</h3>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded bg-emerald-900/50 text-emerald-400 border border-emerald-700/50">7 de 7 lecturas cubiertas · 100 % mapeado</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-6">Cada requisito del especificación está implementado como simulación interactiva, nodo del mapa con caso real, o panel teórico verificable.</p>
+
+        <div class="overflow-x-auto border border-slate-800 rounded-xl shadow-lg">
+          <table class="w-full text-left border-collapse text-xs font-mono">
+            <thead class="bg-slate-950/50 sticky top-0 z-10">
+              <tr>
+                <th class="p-3 border border-slate-800 text-slate-400 font-bold">LF</th>
+                <th class="p-3 border border-slate-800 text-slate-400 font-bold">Requisito del Especificación</th>
+                <th class="p-3 border border-slate-800 text-slate-400 font-bold">Estado</th>
+                <th class="p-3 border border-slate-800 text-slate-400 font-bold">Evidencia en el Artefacto</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <!-- LF1 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-blue-300">LF 1</td>
+                <td class="p-3 border border-slate-800">Registrar entrada, salida y auxiliares mediante tupla ⟨A, B, T⟩</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Lab Verificación: estado semántico paso a paso del swap</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-blue-300">LF 1</td>
+                <td class="p-3 border border-slate-800">Entradas inmutables (letras mayúsculas) → poscondición relacional {R}</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Tripla {A=A₀ ∧ B=B₀} swap {A=B₀ ∧ B=A₀} con A₀, B₀ congelados</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-blue-300">LF 1</td>
+                <td class="p-3 border border-slate-800">Triplas de Hoare {Q} S {R} y leyes algebraicas</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Nodo mapa LF1 + Lab Verificación + 5 obligaciones en Lab LF1–4</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-blue-300">LF 1</td>
+                <td class="p-3 border border-slate-800">Ley del Milagro Excluido: {Q} S {false} ⇔ [Q ≡ false]</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Lab Verificación: demo interactiva Q=true / Q=false</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-blue-300">LF 1</td>
+                <td class="p-3 border border-slate-800">Caso real: contratos inteligentes Certora (reentrancy) y HSM/aviónica</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Modales del nodo LF1</td>
+              </tr>
+              <!-- LF2 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-indigo-300">LF 2</td>
+                <td class="p-3 border border-slate-800">wp(S, R): corregir {Q}S{R} reduciéndolo a [Q ⇒ wp(S, R)]</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Lab Verificación: calculadora wp y comprobación de implicación</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-indigo-300">LF 2</td>
+                <td class="p-3 border border-slate-800">Axiomas: asignación, condicional, secuencia wp(S1;S2,R) ≡ wp(S1, wp(S2,R))</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Nodo mapa LF2 + 3 presets en la calculadora wp</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-indigo-300">LF 2</td>
+                <td class="p-3 border border-slate-800">Caso real: Microsoft SLAM (driver NULL) y criptografía constante Libsodium</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Modales del nodo LF2</td>
+              </tr>
+              <!-- LF3 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-emerald-300">LF 3</td>
+                <td class="p-3 border border-slate-800">Invariante de ciclo P y cota t acotada por Tmin</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Simulador burbuja muestra cota t = ultimo_no_ordenado</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-emerald-300">LF 3</td>
+                <td class="p-3 border border-slate-800">Teorema de Invarianza: inicialización, mantenimiento, salida, decremento de t, cota t ≥ Tmin</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Panel de 5 obligaciones en Lab LF1–4</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-emerald-300">LF 3</td>
+                <td class="p-3 border border-slate-800">Caso real: verificador eBPF (Linux, 100 Gbps) y motores ACID (deadlocks)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Modales del nodo LF3</td>
+              </tr>
+              <!-- LF4 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-sky-300">LF 4</td>
+                <td class="p-3 border border-slate-800">Burbuja: cota t en ultimo_no_ordenado, bandera esta_ordenado, mejor caso O(n)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Simulador burbuja con cota, bandera y modo Mejor O(n)</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-sky-300">LF 4</td>
+                <td class="p-3 border border-slate-800">Estabilidad: conserva orden relativo de claves iguales</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Demo visual de estabilidad con claves duplicadas</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-sky-300">LF 4</td>
+                <td class="p-3 border border-slate-800">Degradación O(n²) con >10⁶ datos → migrar a Dividir y Conquistar; mitigación DoS</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Nodo mapa LF4 + video eliminado (contenido en nodo y trazabilidad)</td>
+              </tr>
+              <!-- LF5 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-orange-300">LF 5</td>
+                <td class="p-3 border border-slate-800">Dividir y Conquistar: división, conquista, combinación (subrutina mezcla de Merge Sort)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Simulador visual de fases de Merge Sort en Lab LF5–6</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-orange-300">LF 5</td>
+                <td class="p-3 border border-slate-800">Teorema Maestro T(n) = aT(n/b) + Θ(n^c): casos i, ii, iii</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Calculadora interactiva del Teorema Maestro con los 3 casos</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-orange-300">LF 5</td>
+                <td class="p-3 border border-slate-800">Caso real: External Merge Sort (PostgreSQL/Spark), Quickselect Top-K, Timsort</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Nodo mapa LF5</td>
+              </tr>
+              <!-- LF6 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-amber-300">LF 6</td>
+                <td class="p-3 border border-slate-800">Programación Dinámica bottom-up: Fibonacci de exponencial a Θ(n)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Comparador recursivo vs DP con conteo exacto de llamadas</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-amber-300">LF 6</td>
+                <td class="p-3 border border-slate-800">Distancia de edición: matriz D[m+1][n+1] en Θ(m·n)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Simulador paso a paso del llenado de la matriz de Levenshtein</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-amber-300">LF 6</td>
+                <td class="p-3 border border-slate-800">Caso real: optimizador SQL (Join Planning) y correctores ortográficos / fuzzy matching</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Modales del nodo LF6</td>
+              </tr>
+              <!-- LF7 -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-rose-300">LF 7</td>
+                <td class="p-3 border border-slate-800">Problemas de decisión en P (Euleriano, 2-SAT, primalidad, subcadena)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Diagrama P/NP y comparador de problemas en Lab LF7</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-rose-300">LF 7</td>
+                <td class="p-3 border border-slate-800">Clase NP: certificado verificable en tiempo polinómico, P ⊆ NP; caso real zk-SNARKs</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Verificador 3-SAT en vivo (O(m)) con certificado (x₁..x₄)</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-rose-300">LF 7</td>
+                <td class="p-3 border border-slate-800">Reducción de Karp y NP-Completo (3-SAT, Camino Hamiltoniano, Clique k); A ≤ₚ B</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Nodo mapa LF7, diagrama P≠NP</td>
+              </tr>
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-rose-300">LF 7</td>
+                <td class="p-3 border border-slate-800">Caso real: Microsoft Z3 SAT Solver en verificación de microprocesadores</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Documentado</td>
+                <td class="p-3 border border-slate-800">Modal del nodo LF7</td>
+              </tr>
+              <!-- Transversales -->
+              <tr class="bg-slate-900/30 hover:bg-slate-800/40 transition-all">
+                <td class="p-3 border border-slate-800 font-bold text-slate-300">LF1–LF7</td>
+                <td class="p-3 border border-slate-800">Articulación entre lecturas (enlaces cruzados)</td>
+                <td class="p-3 border border-slate-800 badge-ok">✓ Implementado</td>
+                <td class="p-3 border border-slate-800">Panel "Enlaces Cruzados Transversales" del mapa conceptual</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL -->
+  <div id="concept-modal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4" onclick="closeModal(event)">
+    <div class="bg-slate-900 border border-slate-700 max-w-2xl w-full rounded-2xl p-6 shadow-2xl animate-bounce-in" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4 mb-4">
+        <div>
+          <span id="m-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30"></span>
+          <h3 id="m-title" class="text-xl font-bold text-white mt-1"></h3>
+        </div>
+        <button onclick="document.getElementById('concept-modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-2xl font-bold px-2 transition-colors">✕</button>
+      </div>
+      <div class="space-y-4 text-xs">
+        <div class="glass p-3 rounded-xl">
+          <span class="text-slate-400 font-bold block mb-1 text-[10px] uppercase">Proposición Lógica Completa</span>
+          <p id="m-prop" class="text-blue-300 font-medium text-sm leading-relaxed"></p>
+        </div>
+        <div class="glass p-3 rounded-xl">
+          <span class="text-slate-400 font-bold block mb-1 text-[10px] uppercase">Fundamento Teórico y Formal</span>
+          <p id="m-theory" class="text-slate-200 leading-relaxed text-sm"></p>
+        </div>
+        <div class="bg-amber-950/30 p-3 rounded-xl border border-amber-700/40">
+          <span class="text-amber-300 font-bold block mb-1 text-[10px] uppercase">🏭 Caso Real de Implementación en Producción</span>
+          <p id="m-case" class="text-amber-100/90 leading-relaxed text-sm"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================
+    // UTILIDADES UI (toasts, progreso)
+    // =====================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3500);
+    }
+
+    // =====================================================
+    // DATOS DEL MAPA CONCEPTUAL (LF 1 A LF 7)
+    // =====================================================
+    const axesData = [
+      {
+        id: "lf1", group: "unit12", color: "blue", badge: "LF 1 • U1/E1",
+        title: "Triplas de Hoare y Especificación",
+        nodes: [
+          {
+            c1: "Estado del Programa y Variables Semánticas",
+            link: "fijan inmutablemente entradas para evaluar",
+            c2: "Precondición {Q} y Poscondición {R}",
+            theory: "El estado ⟨A, B, T⟩ representa los valores en un instante. Las variables semánticas (mayúsculas) preservan el valor inicial para contrastarlo al finalizar el programa.",
+            real: "Ingeniería de Software / Sistemas Críticos: Verificación formal en contratos inteligentes de Ethereum (Certora Prover) para garantizar que el saldo final sea exactamente Saldo_inicial - monto, previniendo exploits de reentrancia."
+          },
+          {
+            c1: "Triplas de Hoare {Q} S {R}",
+            link: "certifican formalmente la validez mediante",
+            c2: "Leyes Algebraicas (Milagro Excluido, Fortalecimiento)",
+            theory: "La tripla es válida si todo estado que cumple Q termina bajo S en un estado que cumple R. La Ley del Milagro Excluido demuestra que {Q}S{false} ⇔ [Q ≡ false].",
+            real: "Sistemas Críticos / Hardware: Módulos HSM y sistemas de aviónica donde ninguna entrada válida puede transicionar a un estado de falla o clave nula."
+          }
+        ]
+      },
+      {
+        id: "lf2", group: "unit12", color: "indigo", badge: "LF 2 • U1/E2",
+        title: "Semántica Axiomática y Cálculo wp",
+        nodes: [
+          {
+            c1: "Precondición Más Débil wp(S, R)",
+            link: "reduce la verificación de validez a probar",
+            c2: "Implicación Lógica [Q ⇒ wp(S, R)]",
+            theory: "Calcula hacia atrás la condición mínima antes de ejecutar S para asegurar R al final, operando sin ejecutar casos de prueba empíricos.",
+            real: "Ingeniería de Software: Microsoft Static Driver Verifier (motor SLAM) verifica controladores del kernel de Windows deduciendo hacia atrás que ningún puntero sea NULL al desreferenciarse."
+          },
+          {
+            c1: "Axiomas de Asignación, Condicional y Secuencia",
+            link: "transforman sintácticamente la poscondición mediante",
+            c2: "Sustitución Inversa R(x:=E)",
+            theory: "wp(x:=E,R) ≡ R(x:=E); wp(if C then A else B, R) ≡ (C⇒wp(A,R)) ∧ (¬C⇒wp(B,R)); wp(S1;S2,R) ≡ wp(S1, wp(S2,R)).",
+            real: "Sistemas Críticos / Seguridad: Criptografía de tiempo constante (Libsodium / Curve25519), asegurando que ambas ramas del condicional ejecuten igual número de ciclos contra timing attacks."
+          }
+        ]
+      },
+      {
+        id: "lf3", group: "unit12", color: "emerald", badge: "LF 3 • U2/E3",
+        title: "Corrección Iterativa e Invarianza",
+        nodes: [
+          {
+            c1: "Invariante de Ciclo P",
+            link: "prueba la correctitud parcial por inducción en",
+            c2: "Cada Iteración del Bucle {P ∧ C} S {P}",
+            theory: "Evita recurrencias infinitas de la wp en ciclos while, conservando la verdad del estado antes del ciclo y tras cada iteración hasta que [P ∧ ¬C ⇒ R].",
+            real: "Sistemas Críticos / Redes: Verificador eBPF del Kernel de Linux, que certifica mediante invariantes que los punteros de paquetes a 100 Gbps nunca salgan del socket buffer."
+          },
+          {
+            c1: "Función Cota t y Teorema de Invarianza",
+            link: "garantiza la terminación finita mediante",
+            c2: "Decremento Estricto Acotado por Tmin",
+            theory: "Entero t que decrece en al menos 1 por iteración con t ≥ Tmin. Sus 5 obligaciones de prueba certifican corrección total.",
+            real: "Bases de Datos / Motores Transaccionales: Límites de iteración acotados en bloqueos de transacciones ACID para impedir deadlocks y bucles infinitos."
+          }
+        ]
+      },
+      {
+        id: "lf4", group: "unit12", color: "sky", badge: "LF 4 • U2/E4",
+        title: "Ordenamiento Burbuja y Asintótica",
+        nodes: [
+          {
+            c1: "Bandera esta_ordenado y ultimo_no_ordenado",
+            link: "instancian la cota t y optimizan el",
+            c2: "Mejor Caso Lineal O(n) con Estabilidad",
+            theory: "ultimo_no_ordenado decrece en cada pasada (cota t), y esta_ordenado corta en 1 pasada si el arreglo ya está ordenado. Preserva orden relativo de claves iguales.",
+            real: "Bases de Datos / Finanzas: Preservación de prioridad FIFO en colas de eventos casi ordenados y estabilidad de índices secundarios."
+          },
+          {
+            c1: "Peor Caso Cuadrático O(n²)",
+            link: "limita arreglos masivos (>10⁶) forzando migrar a",
+            c2: "Algoritmos Eficientes O(n log n)",
+            theory: "En arreglo invertido realiza n(n-1)/2 comparaciones, saturando la CPU y exponiendo el sistema a ataques DoS por complejidad algorítmica.",
+            real: "Ingeniería de Software: Motores de ejecución como Java (Arrays.sort) y Python adoptan Timsort, combinando adaptatividad lineal con mezclas O(n log n)."
+          }
+        ]
+      },
+      {
+        id: "lf5", group: "unit34", color: "orange", badge: "LF 5 • U3/E5",
+        title: "Dividir y Conquistar & Teorema Maestro",
+        nodes: [
+          {
+            c1: "Fases División, Conquista y Combinación",
+            link: "estructuran algoritmos recursivos como",
+            c2: "Merge Sort, Quicksort, Timsort y Strassen",
+            theory: "Divide la instancia en subproblemas menores hasta el caso atómico, resuelve recursivamente y combina las soluciones en la fase crítica de mezcla.",
+            real: "Motores de Búsqueda / Bases de Datos: External Merge Sort en PostgreSQL y Apache Spark para ordenar terabytes de índices invertidos que no caben en RAM."
+          },
+          {
+            c1: "Teorema Maestro T(n) = aT(n/b) + Θ(n^c)",
+            link: "resuelve recurrencias comparando c vs log_b(a) en",
+            c2: "Tres Casos Asintóticos Exactos",
+            theory: "Caso i (c < log_b a): Θ(n^{log_b a}) como Strassen Θ(n^{2.81}); Caso ii (c = log_b a): Θ(n^c log n) como Merge Sort Θ(n log n); Caso iii (c > log_b a): Θ(n^c) como Selección de Hoare Θ(n).",
+            real: "Motores de Búsqueda / ML: Selección de Hoare (Quickselect) para extraer los Top-K documentos más relevantes sin ordenar todo el índice; Strassen en multiplicación de matrices masivas en GPUs."
+          }
+        ]
+      },
+      {
+        id: "lf6", group: "unit34", color: "amber", badge: "LF 6 • U3/E6",
+        title: "Programación Dinámica (Bottom-Up)",
+        nodes: [
+          {
+            c1: "Subproblemas Superpuestos (Top-Down Exponencial)",
+            link: "son eliminados mediante memoria y evaluación",
+            c2: "De Abajo Hacia Arriba (Bottom-Up Polinómico)",
+            theory: "Cuando una recurrencia repite llamadas idénticas (Fibonacci recursivo: Ω(√2ⁿ) y O(2ⁿ)), almacenar resultados en un arreglo F[0..n] reduce la complejidad a Θ(n).",
+            real: "Ingeniería de Software / Compiladores: Optimización de consultas SQL en PostgreSQL (Join Order Planning con DP sobre subconjuntos de tablas) y memoización en builds incrementales."
+          },
+          {
+            c1: "Distancia de Edición (Matriz D[m+1][n+1])",
+            link: "reduce la complejidad de Ω(√3^{m+n}) a",
+            c2: "Complejidad Polinómica Θ(m·n)",
+            theory: "Calcula el mínimo de inserciones, eliminaciones y sustituciones entre dos cadenas S y T llenando una tabla bidimensional desde los casos base D[i][0]=i y D[0][j]=j.",
+            real: "Motores de Búsqueda / Bioinformática: Correctores ortográficos y sugerencias 'Quizás quisiste decir...' en Google Search / Elasticsearch (Fuzzy Matching) y alineamiento de secuencias de ADN."
+          }
+        ]
+      },
+      {
+        id: "lf7", group: "unit34", color: "rose", badge: "LF 7 • U4/E7",
+        title: "Clases P, NP y NP-Completo",
+        nodes: [
+          {
+            c1: "Problemas de Decisión, Clase P y Clase NP",
+            link: "distinguen problemas tratables O(n^k) de aquellos con",
+            c2: "Certificado Verificable en Tiempo Polinómico",
+            theory: "P contiene problemas tratables (Euleriano, 2-SAT, primalidad). NP contiene problemas cuya solución (certificado) se verifica en tiempo polinómico determinista. P ⊆ NP.",
+            real: "Ingeniería de Software / Sistemas Críticos: Verificadores criptográficos de pruebas de conocimiento cero (zk-SNARKs) donde validar una prueba compleja toma milisegundos (P)."
+          },
+          {
+            c1: "Reducción de Karp y Clase NP-Completo",
+            link: "demuestran intratabilidad relativa mediante problemas como",
+            c2: "3-SAT (Cook), Camino Hamiltoniano y Clique k",
+            theory: "Si A ∈ NP-C se reduce en tiempo polinómico a B ∈ NP, entonces B ∈ NP-C. Si algún NP-C estuviera en P, entonces P = NP (problema abierto).",
+            real: "Bases de Datos / Logística / EDA: Solvers SAT industriales (Z3 de Microsoft) para verificación formal de microprocesadores, planificación de rutas de transporte y asignación de registros en compiladores."
+          }
+        ]
+      }
+    ];
+
+    let expandedState = { lf1: true, lf2: true, lf3: true, lf4: true, lf5: true, lf6: true, lf7: true };
+    let currentRoute = 'all';
+    let zoomLevel = 1.0;
+
+    // =====================================================
+    // MAPA CONCEPTUAL
+    // =====================================================
+    function renderAxes() {
+      const container = document.getElementById('axes-container');
+      container.innerHTML = '';
+      axesData.forEach(axis => {
+        if (currentRoute !== 'all' && axis.group !== currentRoute) return;
+        const isOpen = expandedState[axis.id];
+        const colorClass = axis.color;
+        const card = document.createElement('div');
+        card.className = `axis-card bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col space-y-3 hover:border-${colorClass}-500/60 transition-all`;
+        card.style.setProperty('--axis-color', `var(--glow-${colorClass})`);
+
+        const headerHtml = `
+          <div class="flex items-center justify-between cursor-pointer pb-3 border-b border-slate-800" onclick="toggleAxis('${axis.id}')">
+            <div>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-${colorClass}-500/15 text-${colorClass}-400 border border-${colorClass}-500/30">${axis.badge}</span>
+              <h3 class="text-sm font-bold text-white mt-1.5 leading-tight">${axis.title}</h3>
+            </div>
+            <span class="text-xs font-mono px-2 py-1 rounded bg-slate-800 text-slate-300">${isOpen ? '▾' : '▸'}</span>
+          </div>
+        `;
+
+        let nodesHtml = '';
+        if (isOpen) {
+          nodesHtml = `<div class="space-y-2 pl-1 tree-line">`;
+          axis.nodes.forEach((n, idx) => {
+            nodesHtml += `
+              <div class="node-item bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 text-xs space-y-1.5 hover:border-${colorClass}-500/50 transition-all group">
+                <div class="font-bold text-slate-100 text-sm">${n.c1}</div>
+                <div class="text-[10px] font-mono text-${colorClass}-400 pl-1 opacity-80">↳ ${n.link} ↳</div>
+                <div class="font-semibold text-slate-200 text-sm">${n.c2}</div>
+                <button onclick="openNodeModal('${axis.id}', ${idx})" class="mt-2 w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-[10px] font-bold text-amber-300 flex items-center justify-center gap-1.5 transition-all hover:bg-amber-900/20 hover:text-amber-200">
+                  🔍 Ver Teorema y Caso Real
+                </button>
+              </div>
+            `;
+          });
+          nodesHtml += `</div>`;
+        } else {
+          nodesHtml = `<p class="text-[11px] text-slate-500 italic p-2">Rama contraída (${axis.nodes.length} nodos conceptuales). Haz clic arriba para desplegar.</p>`;
+        }
+        card.innerHTML = headerHtml + nodesHtml;
+        container.appendChild(card);
+      });
+    }
+
+    function toggleAxis(id) {
+      expandedState[id] = !expandedState[id];
+      renderAxes();
+    }
+
+    function toggleAllNodes(open) {
+      Object.keys(expandedState).forEach(k => expandedState[k] = open);
+      renderAxes();
+    }
+
+    function applyRoute(route) {
+      currentRoute = route;
+      document.querySelectorAll('.route-btn').forEach(b => {
+        b.className = 'route-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      event.target.className = 'route-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white';
+      renderAxes();
+    }
+
+    function setZoom(delta) {
+      zoomLevel = Math.min(1.4, Math.max(0.6, +(zoomLevel + delta).toFixed(1)));
+      document.getElementById('map-canvas').style.transform = `scale(${zoomLevel})`;
+      document.getElementById('zoom-label').innerText = Math.round(zoomLevel * 100) + '%';
+    }
+
+    function resetZoom() {
+      zoomLevel = 1.0;
+      document.getElementById('map-canvas').style.transform = 'scale(1)';
+      document.getElementById('zoom-label').innerText = '100%';
+    }
+
+    function openNodeModal(axisId, idx) {
+      const axis = axesData.find(a => a.id === axisId);
+      const n = axis.nodes[idx];
+      document.getElementById('m-badge').innerText = axis.badge + ' • ' + axis.title;
+      document.getElementById('m-title').innerText = n.c1;
+      document.getElementById('m-prop').innerText = `${n.c1} → [${n.link}] → ${n.c2}`;
+      document.getElementById('m-theory').innerText = n.theory;
+      document.getElementById('m-case').innerText = n.real;
+      document.getElementById('concept-modal').classList.remove('hidden');
+    }
+
+    function closeModal(e) {
+      if (e.target.id === 'concept-modal' || e.target.tagName === 'BUTTON') {
+        document.getElementById('concept-modal').classList.add('hidden');
+      }
+    }
+
+    // =====================================================
+    // PESTAÑAS
+    // =====================================================
+    function switchTab(tab) {
+      const tabs = ['map', 'lab56', 'lab7', 'lab14', 'verif', 'traz'];
+      tabs.forEach(t => {
+        const el = document.getElementById('view-' + t);
+        const btn = document.getElementById('tab-' + t);
+        el.classList.add('hidden');
+        btn.className = 'nav-btn px-4 py-2 rounded-xl font-medium text-slate-300 hover:bg-slate-800 hover:text-white';
+        if (el) el.classList.remove('animate-slide-up');
+      });
+      const active = document.getElementById('view-' + tab);
+      const activeBtn = document.getElementById('tab-' + tab);
+      active.classList.remove('hidden');
+      activeBtn.className = 'nav-btn px-4 py-2 rounded-xl font-semibold bg-blue-600 text-white active shadow-lg shadow-blue-500/30';
+      active.classList.add('animate-slide-up');
+      // Scroll suave al top del main
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =====================================================
+    // LAB LF5: TEOREMA MAESTRO & MERGE SORT
+    // =====================================================
+    function presetMaster(a, b, c) {
+      document.getElementById('mm-a').value = a;
+      document.getElementById('mm-b').value = b;
+      document.getElementById('mm-c').value = c;
+      calcMaster();
+    }
+
+    function calcMaster() {
+      const a = parseFloat(document.getElementById('mm-a').value) || 1;
+      const b = parseFloat(document.getElementById('mm-b').value) || 2;
+      const c = parseFloat(document.getElementById('mm-c').value) || 0;
+      const logba = Math.log(a) / Math.log(b);
+      const eps = 1e-6;
+      let caso = '', sol = '', desc = '', color = 'text-blue-300';
+
+      if (c + eps < logba) {
+        caso = 'Caso i (c < log_b a)';
+        sol = `Θ(n^${logba.toFixed(2)})`;
+        desc = 'Domina el costo de los subproblemas en las hojas del árbol de recursión (ej. Strassen con a=7, b=2, c=2).';
+        color = 'text-purple-400';
+      } else if (Math.abs(c - logba) <= eps) {
+        caso = 'Caso ii (c = log_b a)';
+        sol = c === 1 ? 'Θ(n log n)' : `Θ(n^${c} log n)`;
+        desc = 'El costo se reparte equitativamente en cada nivel del árbol (ej. Merge Sort con a=2, b=2, c=1).';
+        color = 'text-emerald-400';
+      } else {
+        caso = 'Caso iii (c > log_b a)';
+        sol = c === 1 ? 'Θ(n)' : `Θ(n^${c})`;
+        desc = 'Domina el costo de división/combinación en la raíz (ej. Selección de Hoare con a=1, b=2, c=1).';
+        color = 'text-amber-400';
+      }
+
+      document.getElementById('mm-result').innerHTML = `
+        <div class="mb-2"><span class="text-slate-400 text-xs block mb-0.5">Exponente crítico log<sub>${b}</sub>(${a}):</span><strong class="font-mono text-blue-300 text-sm">${logba.toFixed(3)}</strong></div>
+        <div class="mb-2"><span class="text-slate-400 text-xs block mb-0.5">Regla Aplicable:</span><strong class="text-orange-300 text-sm">${caso}</strong></div>
+        <div class="mb-2"><span class="text-slate-400 text-xs block mb-0.5">Cota Resultante T(n):</span><strong class="${color} font-mono text-sm">${sol}</strong></div>
+        <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-800 mt-2">${desc}</p>
+      `;
+    }
+
+    const mergeSteps = [
+      "Entrada inicial: [8, 5, 3, 10, 9, 7, 6, 2, 4, 1]",
+      "1. FASE DIVISIÓN (Θ(n)): [8, 5, 3, 10, 9]  |  [7, 6, 2, 4, 1]",
+      "2. CONQUISTA RECURSIVA (2T(n/2)): Se divide hasta arreglos atómicos → [3, 5, 8, 9, 10]  |  [1, 2, 4, 6, 7]",
+      "3. FASE COMBINACIÓN / MEZCLA (Θ(n)): Punteros i, j intercalan menores → [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] • Total: Θ(n log n)"
+    ];
+    let mergeIdx = 0;
+    function stepMergeDemo() {
+      mergeIdx = (mergeIdx + 1) % mergeSteps.length;
+      renderMergeDemo();
+      showToast(`Fase ${mergeIdx + 1} de ${mergeSteps.length}`, 'info');
+    }
+    function renderMergeDemo() {
+      const box = document.getElementById('merge-demo-box');
+      box.innerHTML = mergeSteps.slice(0, mergeIdx + 1).map((s, k) =>
+        `<div class="p-2 rounded-lg ${k === mergeIdx ? 'bg-orange-900/50 border border-orange-700/50 text-orange-200 animate-slide-up' : 'text-slate-500 border-b border-slate-800 pb-1'}">${s}</div>`
+      ).join('');
+    }
+
+    // =====================================================
+    // LAB LF6: FIBONACCI & DISTANCIA DE EDICIÓN
+    // =====================================================
+    function updateFibComparison() {
+      const n = parseInt(document.getElementById('fib-slider').value);
+      document.getElementById('fib-n-lbl').innerText = n;
+      let c0 = 1, c1 = 1, f0 = 0, f1 = 1;
+      for (let k = 2; k <= n; k++) {
+        let cn = c0 + c1 + 1; c0 = c1; c1 = cn;
+        let fn = f0 + f1; f0 = f1; f1 = fn;
+      }
+      document.getElementById('fib-rec-calls').innerText = c1.toLocaleString() + ' llamadas';
+      document.getElementById('fib-dp-calls').innerText = (n + 1) + ' pasos';
+      document.getElementById('fib-val').innerText = f1.toLocaleString();
+    }
+
+    let edS = 'ALGOR', edT = 'ALGO', edD = [], edI = 1, edJ = 1;
+    function initEditDistance() {
+      edS = (document.getElementById('ed-s').value || 'A').toUpperCase();
+      edT = (document.getElementById('ed-t').value || 'B').toUpperCase();
+      const m = edS.length, n = edT.length;
+      edD = Array.from({ length: m + 1 }, () => Array(n + 1).fill(null));
+      for (let i = 0; i <= m; i++) edD[i][0] = i;
+      for (let j = 0; j <= n; j++) edD[0][j] = j;
+      edI = 1; edJ = 1;
+      document.getElementById('ed-explain').innerText = `Matriz (${m+1})×(${n+1}) lista. Casos base D[i][0]=i y D[0][j]=j inicializados.`;
+      renderEditMatrix(-1, -1);
+    }
+
+    function stepEditDistance() {
+      const m = edS.length, n = edT.length;
+      if (edI > m) { showToast('Matriz completada', 'success'); return; }
+      const curI = edI, curJ = edJ;
+      if (edS[curI - 1] === edT[curJ - 1]) {
+        edD[curI][curJ] = edD[curI - 1][curJ - 1];
+        document.getElementById('ed-explain').innerText = `S[${curI-1}]='${edS[curI-1]}' == T[${curJ-1}]='${edT[curJ-1]}' ⇒ D[${curI}][${curJ}] = D[${curI-1}][${curJ-1}] = ${edD[curI][curJ]} (sin costo).`;
+      } else {
+        const sub = edD[curI - 1][curJ - 1];
+        const ins = edD[curI][curJ - 1];
+        const del = edD[curI - 1][curJ];
+        edD[curI][curJ] = 1 + Math.min(sub, ins, del);
+        document.getElementById('ed-explain').innerText = `S[${curI-1}]='${edS[curI-1]}' ≠ T[${curJ-1}]='${edT[curJ-1]}' ⇒ D[${curI}][${curJ}] = 1 + min(${sub}, ${ins}, ${del}) = ${edD[curI][curJ]}.`;
+      }
+      renderEditMatrix(curI, curJ);
+      edJ++;
+      if (edJ > n) { edJ = 1; edI++; }
+    }
+
+    function renderEditMatrix(hi, hj) {
+      const m = edS.length, n = edT.length;
+      let html = '<table class="border-collapse text-center font-mono text-[11px] mx-auto"><tr><th class="p-1.5 border border-slate-800 bg-slate-900"></th><th class="p-1.5 border border-slate-800 bg-slate-900 text-slate-400">""</th>';
+      for (let j = 0; j < n; j++) html += `<th class="p-1.5 border border-slate-800 bg-slate-900 text-amber-300">${edT[j]}</th>`;
+      html += '</tr>';
+      for (let i = 0; i <= m; i++) {
+        html += `<tr><th class="p-1.5 border border-slate-800 bg-slate-900 text-blue-300">${i === 0 ? '""' : edS[i - 1]}</th>`;
+        for (let j = 0; j <= n; j++) {
+          const val = edD[i][j] === null ? '·' : edD[i][j];
+          let cls = (i === hi && j === hj) ? 'dp-cell active-cell border-blue-500 bg-blue-600/50 text-white font-bold' : (i === m && j === n && edD[i][j] !== null ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-950 text-slate-300');
+          html += `<td class="w-9 h-8 border border-slate-800 transition ${cls}">${val}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</table>';
+      document.getElementById('ed-matrix').innerHTML = html;
+    }
+
+    // =====================================================
+    // LAB LF7: P vs NP Y VERIFICADOR 3-SAT
+    // =====================================================
+    function togglePNPScenario(mode) {
+      const box = document.getElementById('pnp-diagram');
+      if (mode === 'neq') {
+        document.getElementById('btn-pnp-neq').className = 'flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold shadow-lg shadow-rose-600/25 transition-all';
+        document.getElementById('btn-pnp-eq').className = 'flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-medium hover:bg-slate-700 transition-all';
+        box.innerHTML = `
+          <div class="glass rounded-xl p-4 space-y-3">
+            <span class="font-bold text-indigo-300 text-xs block mb-2">Clase NP (Verificables en tiempo polinómico)</span>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-900/30 text-center">
+                <strong class="text-emerald-400 block text-xs">Clase P</strong>
+                <span class="text-[10px] text-slate-300">Tratables O(n^k)</span>
+              </div>
+              <div class="p-3 rounded-xl border border-rose-500/40 bg-rose-900/30 text-center">
+                <strong class="text-rose-400 block text-xs">NP-Completo</strong>
+                <span class="text-[10px] text-slate-300">3-SAT, Clique, Ham.</span>
+              </div>
+            </div>
+          </div>
+          <p class="text-slate-400 text-[11px] mt-2">Escenario esperado: P ⊂ NP y ningún problema NP-Completo tiene algoritmo polinómico conocido.</p>
+        `;
+      } else {
+        document.getElementById('btn-pnp-eq').className = 'flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-600/25 transition-all';
+        document.getElementById('btn-pnp-neq').className = 'flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-medium hover:bg-slate-700 transition-all';
+        box.innerHTML = `
+          <div class="glass rounded-xl p-5 text-center border border-emerald-500/40 bg-emerald-900/20 space-y-2">
+            <strong class="text-lg text-emerald-300 block">P = NP = NP-Completo</strong>
+            <span class="text-slate-200 text-[11px]">Si tan solo UN problema NP-Completo se resolviera en O(n^k), por reducción de Karp TODOS los problemas en NP serían tratables.</span>
+          </div>
+          <p class="text-amber-300 text-[11px] mt-2">Consecuencia crítica: Toda la criptografía asimétrica actual (RSA, ECDSA) colapsaría inmediatamente.</p>
+        `;
+      }
+    }
+
+    const satVars = [true, true, false, false];
+    function toggleVar(idx) {
+      satVars[idx] = !satVars[idx];
+      const btn = document.getElementById('sat-x' + idx);
+      btn.innerText = `x${idx + 1} = ${satVars[idx] ? 'V' : 'F'}`;
+      btn.className = satVars[idx]
+        ? 'py-2.5 rounded-lg font-mono font-bold bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 transition-all'
+        : 'py-2.5 rounded-lg font-mono font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all';
+      evalSAT();
+    }
+
+    function evalSAT() {
+      const [x1, x2, x3, x4] = satVars;
+      const c1 = x1 || !x2 || !x3;
+      const c2 = !x4 || !x1 || x3;
+      const c3 = !x3 || x2 || x4;
+      const list = [
+        { txt: '(x₁ ∨ ¬x₂ ∨ ¬x₃)', ok: c1 },
+        { txt: '(¬x₄ ∨ ¬x₁ ∨ x₃)', ok: c2 },
+        { txt: '(¬x₃ ∨ x₂ ∨ x₄)', ok: c3 }
+      ];
+      document.getElementById('sat-clauses').innerHTML = list.map(c =>
+        `<div class="p-2.5 rounded-lg border text-center font-mono text-xs ${c.ok ? 'bg-emerald-900/40 border-emerald-700 text-emerald-300' : 'bg-rose-900/40 border-rose-700 text-rose-300'}">${c.txt} ⇒ ${c.ok ? 'V' : 'F'}</div>`
+      ).join('');
+      const all = c1 && c2 && c3;
+      const v = document.getElementById('sat-verdict');
+      v.className = all ? 'p-3 rounded-xl font-bold text-center text-sm bg-emerald-600/20 border border-emerald-500 text-emerald-300 animate-fade-in' : 'p-3 rounded-xl font-bold text-center text-sm bg-rose-600/20 border border-rose-500 text-rose-300 animate-fade-in';
+      v.innerText = all ? '✔ CERTIFICADO VÁLIDO: Verificado en O(m) — La fórmula es SATISFACIBLE' : '✘ CERTIFICADO INVÁLIDO: Al menos una cláusula es Falsa';
+    }
+
+    // =====================================================
+    // LAB LF1–4: BURBUJA (mejorado)
+    // =====================================================
+    let bArr = [5, 2, 8, 9, 3, 7, 4, 6], bJ = 0, bUlt = 7, bFlag = false, bComps = 0, bDone = false, bAuto = false;
+    function resetBubble(mode) {
+      bAuto = false;
+      document.getElementById('btn-auto-bubble').innerText = 'Auto';
+      document.getElementById('btn-auto-bubble').className = 'px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600 transition-all active:scale-95';
+      if (mode === 'random') bArr = [5, 2, 8, 9, 3, 7, 4, 6];
+      if (mode === 'reversed') bArr = [9, 8, 7, 6, 5, 4, 3, 2];
+      if (mode === 'sorted') bArr = [2, 3, 4, 5, 6, 7, 8, 9];
+      bJ = 0; bUlt = bArr.length - 1; bFlag = false; bComps = 0; bDone = false;
+      renderBubble();
+    }
+    function stepBubble() {
+      if (bDone) return;
+      if (bJ === 0) bFlag = true;
+      if (bJ < bUlt) {
+        bComps++;
+        if (bArr[bJ] > bArr[bJ + 1]) {
+          [bArr[bJ], bArr[bJ + 1]] = [bArr[bJ + 1], bArr[bJ]];
+          bFlag = false;
+        }
+        bJ++;
+      } else {
+        bUlt--; bJ = 0;
+        if (bFlag || bUlt <= 0) { bDone = true; bUlt = -1; showToast('Burbuja finalizada', 'success'); }
+      }
+      renderBubble();
+    }
+    function renderBubble() {
+      const box = document.getElementById('bubble-bars');
+      const max = Math.max(...bArr);
+      box.innerHTML = bArr.map((v, idx) => {
+        let cls = 'bg-slate-800 text-slate-400 bubble-bar';
+        if (idx > bUlt) cls = 'bg-emerald-500 text-white bubble-bar sorted';
+        else if (!bDone && (idx === bJ || idx === bJ + 1)) cls = 'bg-blue-500 text-white bubble-bar';
+        return `<div class="flex-1 rounded-t flex items-center justify-center font-bold text-xs ${cls}" style="height:${(v/max)*100}%">${v}</div>`;
+      }).join('');
+      document.getElementById('b-cota').innerText = bUlt < 0 ? 0 : bUlt;
+      document.getElementById('b-flag').innerText = bFlag;
+      document.getElementById('b-comps').innerText = bComps;
+    }
+    function toggleAutoBubble() {
+      bAuto = !bAuto;
+      const btn = document.getElementById('btn-auto-bubble');
+      if (bAuto) {
+        btn.innerText = '⏸ Pausar';
+        btn.className = 'px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-500/30 transition-all active:scale-95';
+        runAutoBubble();
+      } else {
+        btn.innerText = 'Auto';
+        btn.className = 'px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600 transition-all active:scale-95';
+      }
+    }
+    function runAutoBubble() {
+      if (!bAuto || bDone) return;
+      stepBubble();
+      setTimeout(runAutoBubble, 400);
+    }
+
+    // =====================================================
+    // LF4: ESTABILIDAD DEL BURBUJA
+    // =====================================================
+    let stItems = [{k:5,id:'A',c:'#ef4444'},{k:3,id:'B',c:'#3b82f6'},{k:5,id:'C',c:'#f59e0b'},{k:2,id:'D',c:'#10b981'},{k:3,id:'E',c:'#a855f7'}];
+    let stWork = [], stJ = 0, stUlt = 4, stSwapped = false, stDone = false;
+    function stInit() {
+      stWork = stItems.map(x => ({...x}));
+      stJ = 0; stUlt = stWork.length - 1; stSwapped = false; stDone = false;
+      renderStable();
+    }
+    function stReset() { stInit(); }
+    function stBar(it, extra) {
+      const h = Math.max(20, (it.k / 5) * 100);
+      return `<div class="w-10 ${extra} rounded-t flex items-center justify-center font-bold text-[10px] text-white shadow-md" style="background:${it.c};height:${h}%">${it.k}<br><span class="text-[8px] opacity-70">${it.id}</span></div>`;
+    }
+    function renderStable() {
+      document.getElementById('st-antes').innerHTML = stItems.map(it => stBar(it, 'opacity-50')).join('');
+      document.getElementById('st-despues').innerHTML = stWork.map((it, i) => {
+        let extra = '';
+        if (i > stUlt) extra = 'ring-2 ring-emerald-500';
+        else if (!stDone && (i === stJ || i === stJ + 1)) extra = 'ring-2 ring-blue-500';
+        return stBar(it, extra);
+      }).join('');
+      document.getElementById('st-paso').disabled = stDone;
+    }
+    function stPaso() {
+      if (stDone) return;
+      if (stJ === 0) stSwapped = false;
+      if (stJ < stUlt) {
+        if (stWork[stJ].k > stWork[stJ + 1].k) {
+          [stWork[stJ], stWork[stJ + 1]] = [stWork[stJ + 1], stWork[stJ]];
+          stSwapped = true;
+        }
+        stJ++;
+      } else {
+        stUlt--; stJ = 0;
+        if (!stSwapped || stUlt <= 0) stDone = true;
+      }
+      renderStable();
+    }
+    function stTerminar() {
+      while (!stDone) stPaso();
+      const v = document.getElementById('st-veredicto');
+      const pos = (id) => stWork.findIndex(x => x.id === id);
+      const est = pos('A') < pos('C') && pos('B') < pos('E');
+      v.className = `text-[10px] font-bold mt-1 ${est ? 'text-emerald-400' : 'text-rose-400'} animate-fade-in`;
+      v.innerText = est ? '✔ ESTABLE: A(5) queda antes que C(5) y B(3) antes que E(3)' : '✗ INESTABLE: el orden relativo de claves iguales se invirtió';
+      if (est) showToast('Estabilidad verificada ✔', 'success');
+    }
+
+    // =====================================================
+    // LAB LF1–LF3: VERIFICACIÓN FORMAL
+    // =====================================================
+    let vfA0 = 12, vfB0 = 7;
+    let vfStep = 0;
+    function vfSetEntrada() {
+      vfA0 = parseInt(document.getElementById('vf-a0-in').value) || 0;
+      vfB0 = parseInt(document.getElementById('vf-b0-in').value) || 0;
+      document.getElementById('vf-a0').innerText = vfA0;
+      document.getElementById('vf-b0').innerText = vfB0;
+      vfReset();
+      showToast('Entradas actualizadas', 'info');
+    }
+    function estadoPaso(step) {
+      let a = vfA0, b = vfB0, t = null;
+      if (step >= 1) t = a;
+      if (step >= 2) a = b;
+      if (step >= 3) b = t;
+      return { a, b, t };
+    }
+    function vfReset() {
+      vfStep = 0;
+      document.getElementById('vf-paso').disabled = false;
+      document.getElementById('vf-veredicto').classList.add('hidden');
+      renderVfTabla();
+    }
+    function renderVfTabla() {
+      const s = estadoPaso(vfStep);
+      const filas = [];
+      filas.push(`<div class="flex gap-2 px-2.5 py-2 ${vfStep===0?'bg-blue-900/20 border border-blue-500/30':'border-transparent'} rounded-lg text-xs"><span class="w-16 text-slate-400">Inicial</span><span class="w-20">${s.a !== null ? s.a : '—'}</span><span class="w-20">${s.b !== null ? s.b : '—'}</span><span class="w-20">${s.t !== null ? s.t : '—'}</span><span class="text-slate-500 font-mono">⟨${s.a}, ${s.b}, ${s.t}⟩</span></div>`);
+      const ops = ['T := A', 'A := B', 'B := T'];
+      for (let i = 1; i <= 3; i++) {
+        const si = estadoPaso(i);
+        filas.push(`<div class="flex gap-2 px-2.5 py-2 ${vfStep===i?'bg-emerald-900/20 border border-emerald-500/30':'border-transparent'} rounded-lg text-xs"><span class="w-16 text-slate-400">${ops[i-1]}</span><span class="w-20">${si.a}</span><span class="w-20">${si.b}</span><span class="w-20">${si.t}</span><span class="text-slate-500 font-mono">⟨${si.a}, ${si.b}, ${si.t}⟩</span></div>`);
+      }
+      document.getElementById('vf-tabla').innerHTML = filas.join('');
+      if (vfStep === 3) {
+        const ok = s.a === vfB0 && s.b === vfA0;
+        const v = document.getElementById('vf-veredicto');
+        v.className = `mt-2 p-3 rounded-xl text-xs font-bold ${ok ? 'bg-emerald-900/30 border border-emerald-500 text-emerald-300' : 'bg-rose-900/30 border border-rose-500 text-rose-300'} animate-fade-in`;
+        v.innerText = ok ? `✔ POSCONDICIÓN CUMPLIDA: a = B₀ = ${vfB0} y b = A₀ = ${vfA0}` : '✘ Poscondición no satisfecha';
+        v.classList.remove('hidden');
+        document.getElementById('vf-paso').disabled = true;
+        showToast(ok ? 'Tripla de Hoare verificada ✔' : 'Tripla inválida', ok ? 'success' : 'error');
+      }
+    }
+    function vfPaso() { if (vfStep < 3) { vfStep++; renderVfTabla(); } }
+
+    function vfPreset(kind) {
+      const rOut = document.getElementById('vf-r');
+      const der = document.getElementById('vf-derivacion');
+      const imp = document.getElementById('vf-implicacion');
+      if (kind === 'asign') {
+        rOut.innerText = 'x > 5';
+        der.innerHTML = `S: x := x + 1<br>&nbsp;&nbsp;Axioma asignación: wp = R(x := E) con E = x + 1<br>&nbsp;&nbsp;wp = x + 1 > 5&nbsp;&nbsp;⟸&nbsp;&nbsp;(x > 5){x ↦ x + 1}<br>&nbsp;&nbsp;⇒&nbsp;&nbsp;wp ≡ x > 4`;
+        imp.className = 'mt-3 p-3 rounded-lg text-xs font-bold bg-blue-900/30 border border-blue-500 text-blue-300 animate-fade-in';
+        imp.innerText = 'Q ⇒ wp: con Q = (x > 4), la implicación (x > 4) ⇒ (x > 4) es válida ⇒ {x > 4} x := x + 1 {x > 5} es correcta.';
+      } else if (kind === 'cond') {
+        rOut.innerText = 'y ≥ 0';
+        der.innerHTML = `S: if (x > 0) then y := 1 else y := -1<br>&nbsp;&nbsp;wp = (x > 0 ⇒ wp(y:=1, y≥0)) ∧ (x ≤ 0 ⇒ wp(y:=-1, y≥0))<br>&nbsp;&nbsp;&nbsp;&nbsp;= (x > 0 ⇒ true) ∧ (x ≤ 0 ⇒ false)<br>&nbsp;&nbsp;&nbsp;&nbsp;= true ∧ (x > 0)&nbsp;&nbsp;⇒&nbsp;&nbsp;wp ≡ x > 0`;
+        imp.className = 'mt-3 p-3 rounded-lg text-xs font-bold bg-blue-900/30 border border-blue-500 text-blue-300 animate-fade-in';
+        imp.innerText = 'Q ⇒ wp: la precondición más débil es x > 0; solo para x positiva se garantiza y ≥ 0.';
+      } else {
+        rOut.innerText = 'x = B₀ ∧ y = A₀';
+        der.innerHTML = `S: t := x; x := y; y := t (swap)<br>&nbsp;&nbsp;wp(y := t, R) = x = B₀ ∧ t = A₀<br>&nbsp;&nbsp;wp(x := y, ...) = y = B₀ ∧ t = A₀<br>&nbsp;&nbsp;wp(t := x, ...) = x = A₀ ∧ y = B₀<br>&nbsp;&nbsp;⇒ wp(S, R) ≡ x = A₀ ∧ y = B₀ = Q`;
+        imp.className = 'mt-3 p-3 rounded-lg text-xs font-bold bg-emerald-900/30 border border-emerald-500 text-emerald-300 animate-fade-in';
+        imp.innerText = 'Q ⇒ wp: wp(S,R) ≡ Q exactamente ⇒ la triple de Hoare del swap es totalmente correcta.';
+      }
+    }
+
+    function vfMilagro(q) {
+      const line = document.getElementById('vf-milagro-line');
+      const ver = document.getElementById('vf-milagro-veredicto');
+      line.innerHTML = `wp(x := x + 1, false) ≡ false<br>&nbsp;&nbsp;{Q} x := x + 1 {false} válido&nbsp;&nbsp;⇔&nbsp;&nbsp;Q ⇒ false&nbsp;&nbsp;⇔&nbsp;&nbsp;[Q ≡ false]`;
+      const esFalse = q === 'false';
+      ver.className = `p-3 rounded-lg text-xs font-bold ${esFalse ? 'bg-emerald-900/30 border border-emerald-500 text-emerald-300' : 'bg-rose-900/30 border border-rose-500 text-rose-300'} animate-fade-in`;
+      ver.innerText = esFalse
+        ? '✔ Triple válida (vacuamente): ningún estado inicial cumple Q, por tanto ninguno puede alcanzar el estado absurdo false.'
+        : '✘ Triple NO válida: Q = true admite estados iniciales que no satisfacen false ⇒ fallo silencioso detectable.';
+      showToast(esFalse ? 'Ley del Milagro: válida (vacuamente)' : 'Ley del Milagro: detectado fallo silencioso', esFalse ? 'success' : 'error');
+    }
+
+    // =====================================================
+    // INICIALIZACIÓN
+    // =====================================================
+    renderAxes();
+    calcMaster();
+    renderMergeDemo();
+    updateFibComparison();
+    initEditDistance();
+    togglePNPScenario('neq');
+    evalSAT();
+    renderBubble();
+    vfReset();
+    vfPreset('seq');
+    vfMilagro('false');
+    stInit();
+  </script>
+</body>
+</html>
